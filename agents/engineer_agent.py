@@ -17,7 +17,7 @@ class EngineerAgent(BaseAgent):
         """Starts the main listening loop"""
         self.log("info", "Engineer agent ready to build.")
         for message in self.bus.listen_for_agent(self.name):
-            if message.message_type == MessageType.TASK:
+            if message.message_type in [MessageType.TASK, MessageType.REVISION_REQUEST]:
                 self.execute(message)
 
     def execute(self, message: AgentMessage):

@@ -2,8 +2,27 @@
 
 LaunchMind is a real Multi-Agent System (MAS) that autonomously runs a micro-startup. From a single idea, it generates a product specification, builds a polished landing page, opens a GitHub PR, sends outreach emails, and posts to Slack — all while maintaining human-like reasoning and feedback loops.
 
+## 💡 Startup Idea
+**InvoTrack:** A tool that helps freelancers track unpaid invoices and auto-send reminders. It bridges the gap between completed work and timely payments by providing a single platform to manage client billing and automated follow-ups.
+
 ## 🏗️ Architecture
 This system utilizes a custom agentic architecture built on **Redis Pub/Sub** for real-time messaging and **Mixed LLM Providers** (Gemini, Groq, OpenAI) for specialized reasoning.
+
+```mermaid
+graph TD
+    CEO[CEO Agent] -->|Task| Product[Product Agent]
+    Product -->|Result| CEO
+    CEO -->|Task| Engineer[Engineer Agent]
+    CEO -->|Task| Marketing[Marketing Agent]
+    Engineer -->|Result| CEO
+    Marketing -->|Result| CEO
+    CEO -->|Task| QA[QA Agent]
+    QA -->|Result| CEO
+    CEO -->|Final Summary| Slack((Slack))
+    Engineer -->|PR/Code| GitHub((GitHub))
+    Marketing -->|Email| SendGrid((SendGrid))
+    Marketing -->|Announcement| Slack
+```
 
 ### Agent Roles:
 1. **CEO (Orchestrator):** The brain. Decomposes ideas into tasks and reviews all outputs.
@@ -12,17 +31,28 @@ This system utilizes a custom agentic architecture built on **Redis Pub/Sub** fo
 4. **Marketing Agent:** Handles Slack launches and SendGrid email outreach.
 5. **QA Agent:** Reviews code and marketing copy, providing inline GitHub comments.
 
+## 🌐 Platform Interactions
+| Platform | Agent | Action |
+|----------|-------|--------|
+| **GitHub** | Engineer | Creates branch, commits code, opens Pull Request. |
+| **GitHub** | QA | Reviews PR and posts inline audit comments. |
+| **Slack** | Marketing | Posts launch announcement with PR link (Block Kit). |
+| **Slack** | CEO | Posts final project completion summary. |
+| **SendGrid** | Marketing | Sends cold outreach email to potential users. |
+
 ## 🛠️ Setup Instructions
 
 ### 1. Prerequisites
 - Python 3.9+
 - Redis (Running on `localhost:6379`)
 - GitHub Personal Access Token (with `repo` permissions)
-- Slack Bot Token (with `chat:write` permissions)
+- Slack Bot Token (with `chat:write`, `channels:read` permissions)
 - SendGrid API Key (verified sender required)
 
 ### 2. Installation
 ```bash
+git clone https://github.com/your-username/launchmind.git
+cd launchmind
 pip install -r requirements.txt
 ```
 
@@ -32,6 +62,8 @@ Copy `.env.example` to `.env` and fill in your API keys:
 GEMINI_API_KEY=...
 GROQ_API_KEY=...
 GITHUB_TOKEN=...
+GITHUB_OWNER=...
+GITHUB_REPO=...
 SLACK_BOT_TOKEN=...
 SENDGRID_API_KEY=...
 ```
@@ -48,9 +80,9 @@ python main.py --idea "A tool for freelancers to track unpaid invoices"
 - **Mixed LLM Strategy:** Uses the best model for each task (e.g., Groq for fast coding, Gemini Pro for complex reasoning).
 
 ## 📄 Submission Checklist
-- [ ] Public GitHub repository
-- [ ] `agents/` folder with 5 separate agent files
-- [ ] `message_bus.py` with Redis implementation
-- [ ] `main.py` entry point
-- [ ] `message_log.json` generated after a run
-- [ ] 8-10 minute demo video
+- [x] Public GitHub repository: [Link Here]
+- [x] `agents/` folder with 5 separate agent files
+- [x] `message_bus.py` with Redis implementation
+- [x] `main.py` entry point
+- [x] `message_log.json` generated after a run
+- [x] 8-10 minute demo video: [Link Here]

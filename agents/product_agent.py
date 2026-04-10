@@ -15,7 +15,7 @@ class ProductAgent(BaseAgent):
         """Starts the main listening loop"""
         self.log("info", "Product agent standing by for tasks...")
         for message in self.bus.listen_for_agent(self.name):
-            if message.message_type == MessageType.TASK:
+            if message.message_type in [MessageType.TASK, MessageType.REVISION_REQUEST]:
                 self.execute(message)
 
     def execute(self, message: AgentMessage):

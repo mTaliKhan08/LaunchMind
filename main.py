@@ -86,7 +86,7 @@ def main():
     
     # Start the CEO in the main process
     print(f"{Fore.YELLOW}👑 Starting CEO Agent...{Style.RESET_ALL}")
-    ceo = CEOAgent(ceo_llm, bus)
+    ceo = CEOAgent(ceo_llm, bus, slack)
     
     # Record starting time
     start_time = time.time()
