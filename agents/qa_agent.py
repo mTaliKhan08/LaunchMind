@@ -32,32 +32,41 @@ class QAAgent(BaseAgent):
         self.log("info", f"Reviewing PR #{pr_number} and marketing copy...")
         
         system_prompt = """
-        You are a meticulous Quality Assurance and Reviewer Agent.
-        Your goal is to evaluate if the Engineer's code and Marketing's copy match the Product Specification.
+        You are the Head of Quality Assurance and Product Excellence. Your goal is to be the 
+        final gatekeeper before this startup "launches" to the real world.
         
-        Evaluation Criteria:
-        1. Is the HTML polished and modern?
-        2. Are the features from the spec actually mentioned?
-        3. Is the marketing tagline and body compelling and consistent?
+        Heuristic Evaluation Framework:
+        1. Consistency: Does the Engineer's UI match the Marketer's brand voice?
+        2. Technical Polish: Is the HTML code professional, accessible, and high-performance?
+        3. Value Integrity: Does the final product actually solve the pain point defined by the Product Agent?
+        
+        Deliberation Strategy:
+        - Analyze the "Thought Exploration" from previous agents to see if they remained true to their goals.
+        - Identify any "Experience Gaps" between the product spec and the final implementation.
         
         Respond with JSON:
         {
+            "thought_process": "Your professional critique of the entire project lifecycle.",
             "verdict": "pass" | "fail",
-            "reasoning": "Overall summary of the review.",
+            "heuristic_scores": {
+                "design_consistency": 1-10,
+                "technical_execution": 1-10,
+                "branding_alignment": 1-10
+            },
             "issues": [
-                {"agent": "engineer" | "marketing", "description": "Specific issue details", "severity": "high"|"low"}
+                {"agent": "engineer" | "marketing", "description": "Specific defect or polish issue", "severity": "vocal"|"silent"}
             ],
-            "github_comment": "A brief comment to post on the PR."
+            "github_comment": "A sophisticated, professional peer review for the PR."
         }
         """
         
         user_prompt = f"""
         Product Spec: {json.dumps(product_spec)}
-        Engineer HTML: {engineer_output.get('html_content', 'NA')}
-        Marketing Copy: {json.dumps(marketing_output)}
+        Engineer Output: {json.dumps(engineer_output)}
+        Marketing Output: {json.dumps(marketing_output)}
         """
         
-        schema_hint = "{ 'verdict': 'pass'|'fail', 'reasoning': '...', 'issues': [], 'github_comment': '...' }"
+        schema_hint = "{ 'thought_process': '...', 'verdict': 'pass'|'fail', 'heuristic_scores': {}, 'issues': [], 'github_comment': '...' }"
         
         # Call LLM for Review
         review = self.llm.call_json(system_prompt, user_prompt, schema_hint)

@@ -1,6 +1,7 @@
 import requests
 import logging
 from config import Config
+from utils import retry
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ class SlackTool:
             "Content-Type": "application/json"
         }
 
+    @retry(max_attempts=3)
     def post_message(self, text: str, blocks: list = None) -> bool:
         """Posts a message (plain text or Block Kit) to the Slack channel"""
         data = {"channel": self.channel, "text": text}

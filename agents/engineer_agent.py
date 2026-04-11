@@ -27,20 +27,37 @@ class EngineerAgent(BaseAgent):
         self.log("info", "Building landing page based on product spec...")
         
         system_prompt = """
-        You are an expert Frontend Engineer. Your task is to build a polished, modern, single-page HTML 
-        landing page for a new startup.
+        You are a Senior Full-Stack Engineer and UI/UX Specialist. Your goal is to build a 
+        world-class, high-conversion landing page based on the provided Product Specification.
         
-        Guidelines:
-        - Use modern CSS (no Tailwind, but you can use high-quality vanilla CSS with Google Fonts).
-        - Include a clear headline, subheadline, features section, and a call-to-action button.
-        - Ensure it is responsive and looks premium.
-        - Output ONLY the HTML file content.
+        Design Guidelines:
+        - Aesthetics: Use modern design trends like Glassmorphism, deep gradients, and vibrant accents.
+        - Typography: Use Google Fonts (e.g., 'Inter', 'Outfit', or 'Poppins').
+        - Layout: Mobile-first, responsive, and uses semantic HTML5.
+        - Premium Feel: Add CSS animations (keyframe-based) for entry effects.
+        
+        ReAct Logic (Reason -> Act -> Verify):
+        1. Reason: Analyze the product spec and plan the UI architecture.
+        2. Act: Generate the HTML and CSS (inline or in <style> tag).
+        3. Verify: Check that all 5 features from the spec are visually represented.
+        
+        Respond with JSON containing:
+        - technical_decisions: Your reasoning for the stack/structure.
+        - design_reasoning: Why you chose specific colors/typography.
+        - html_content: The full, complete HTML file content.
+        - self_verification: Checkpoint result (does it match the spec?).
         """
         
         user_prompt = f"Product Specification: {json.dumps(product_spec)}"
+        schema_hint = "{'technical_decisions': '...', 'design_reasoning': '...', 'html_content': '...', 'self_verification': '...'}"
         
-        # Generate Code
-        html_content = self.llm.call(system_prompt, user_prompt)
+        # Call LLM for JSON response
+        result = self.llm.call_json(system_prompt, user_prompt, schema_hint)
+        html_content = result.get("html_content", "<!-- Error generating content -->")
+        
+        if "error" in result:
+             self.log("error", f"Engineer failed to generate code: {result['error']}")
+             # ... error handling logic ...
         
         # GitHub Workflow
         branch_name = f"launch-{message.message_id[:8]}"

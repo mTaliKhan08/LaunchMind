@@ -26,20 +26,41 @@ class ProductAgent(BaseAgent):
         self.log("info", f"Generating product spec for idea: {startup_idea}")
         
         system_prompt = """
-        You are a highly experienced Product Manager. Your goal is to take a startup idea and turn it into a 
-        concrete product specification.
+        You are a world-class Product Strategist. Your task is to transform a startup idea into a 
+        comprehensive Product Specification that serves as a single source of truth for the team.
         
-        You must output a structured JSON specification with:
-        1. value_proposition: A single sentence describing what the product does and for whom.
-        2. personas: An array of 2-3 target user personas, each with 'name', 'role', and 'pain_point'.
-        3. features: An array of 5 core features, each with 'name', 'description', and 'priority' (1=highest).
-        4. user_stories: An array of 3 user stories in the format 'As a [user], I want to [action] so that [benefit]'.
+        Deliberation Strategy (Tree-of-Thoughts):
+        1. Explore 3 distinct product directions (e.g., MVP-minimalist, Feature-rich, or Niche-focused).
+        2. Evaluate each for technical feasibility, market desirability, and viability.
+        3. Document your thought process for why you chose the final direction.
         
-        Ensure the output is high-quality and directly addresses the core user problem.
+        Output Requirements:
+        - value_proposition: A sharp, compelling "one-liner".
+        - market_analysis: Analysis of the target market and potential competitors.
+        - competitive_advantage: What makes this startup unique?
+        - personas: Detailed target users.
+        - features: Prioritized list (1-5).
+        - thought_exploration: A summary of the 3 paths you explored and the selection logic.
+        - self_verification: A self-check against the original startup idea.
+        
+        Guardrails (Anti-Goals):
+        - Do NOT include generic features like "Login/Signup" unless they are unique.
+        - Do NOT hallucinate technologies that are not standard for web development.
         """
         
         user_prompt = f"Startup Idea: {startup_idea}\nFocus Areas: {focus_areas}"
-        schema_hint = "{ 'value_proposition': 'string', 'personas': [], 'features': [], 'user_stories': [] }"
+        schema_hint = """
+        { 
+            "thought_exploration": "...", 
+            "value_proposition": "...", 
+            "market_analysis": "...",
+            "competitive_advantage": "...",
+            "personas": [], 
+            "features": [], 
+            "user_stories": [],
+            "self_verification": "..."
+        }
+        """
         
         # Call LLM
         spec = self.llm.call_json(system_prompt, user_prompt, schema_hint)

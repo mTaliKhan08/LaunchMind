@@ -1,6 +1,7 @@
 import redis
 import json
 import logging
+import os
 from datetime import datetime
 from config import Config
 from message_schema import AgentMessage
@@ -12,51 +13,69 @@ logger = logging.getLogger(__name__)
 class MessageBus:
     def __init__(self, host=Config.REDIS_HOST, port=Config.REDIS_PORT):
         self.r = redis.Redis(host=host, port=port, decode_responses=True)
-        self.log_file = "message_log.json"
+        self.session_name = "default_session"
+        self.log_file = "message_log_default.json"
         
-        # Initialize log file if it doesn't exist
-        try:
-            with open(self.log_file, "r") as f:
-                pass
-        except FileNotFoundError:
-            with open(self.log_file, "w") as f:
-                json.dump([], f)
+    def set_session_name(self, name: str):
+        """Update the session name and create a new log file"""
+        safe_name = "".join([c if c.isalnum() else "_" for c in name])
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.session_name = f"{safe_name}_{timestamp}"
+        self.log_file = f"logs/{self.session_name}.json"
+        
+        # Ensure logs directory exists
+        os.makedirs("logs", exist_ok=True)
+        
+        # Initialize log file
+        with open(self.log_file, "w") as f:
+            json.dump([], f)
+        logger.info(f"Session started: {self.session_name}. Logging to {self.log_file}")
 
     def publish_message(self, message: AgentMessage):
-        """Publishes a message to a specific agent's channel"""
-        channel = f"agent:{message.to_agent}"
-        msg_json = message.to_json()
+        """Publishes a message to a specific agent's stream"""
+        stream_key = f"stream:agent:{message.to_agent}"
+        msg_dict = message.model_dump()
+        # Redis streams require strings or bytes; we store the JSON string of the whole message
+        self.r.xadd(stream_key, {"data": message.to_json()})
         
-        self.r.publish(channel, msg_json)
         self._log_to_file(message)
-        logger.info(f"Published message {message.message_id} from {message.from_agent} to {message.to_agent}")
+        logger.info(f"Published message {message.message_id} to stream {stream_key}")
 
     def listen_for_agent(self, agent_name: str):
-        """Subscribe to an agent's channel and yields incoming messages"""
-        pubsub = self.r.pubsub()
-        channel = f"agent:{agent_name}"
-        pubsub.subscribe(channel)
+        """Listen to an agent's stream and yields incoming messages"""
+        stream_key = f"stream:agent:{agent_name}"
+        # Start reading from the end of the stream for new messages
+        # In a real production system, we'd use consumer groups (XREADGROUP) for persistence
+        last_id = "$" 
         
-        logger.info(f"Subscribed to channel: {channel}")
+        logger.info(f"Listening on stream: {stream_key}")
         
-        for message in pubsub.listen():
-            if message['type'] == 'message':
-                data = message['data']
-                yield AgentMessage.from_json(data)
+        while True:
+            # Block for 1 second waiting for new messages
+            streams = self.r.xread({stream_key: last_id}, block=1000)
+            if streams:
+                for stream, messages in streams:
+                    for msg_id, data in messages:
+                        last_id = msg_id
+                        yield AgentMessage.from_json(data['data'])
 
     def _log_to_file(self, message: AgentMessage):
-        """Append a message to the local JSON log file for traceability"""
+        """Append a message to the session-specific JSON log file"""
         try:
+            if not os.path.exists(self.log_file):
+                self.set_session_name(self.session_name)
+                
             with open(self.log_file, "r+") as f:
                 log_data = json.load(f)
                 log_data.append(message.model_dump())
                 f.seek(0)
                 json.dump(log_data, f, indent=4)
+                f.truncate()
         except Exception as e:
             logger.error(f"Failed to log message to file: {e}")
 
     def get_full_history(self):
-        """Retrieve full message history from the log file"""
+        """Retrieve full message history from the current session log file"""
         try:
             with open(self.log_file, "r") as f:
                 return json.load(f)

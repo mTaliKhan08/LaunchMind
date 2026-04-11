@@ -3,6 +3,7 @@ import json
 import base64
 import logging
 from config import Config
+from utils import retry
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ class GitHubTool:
             "Accept": "application/vnd.github+json"
         }
 
+    @retry(max_attempts=3)
     def create_issue(self, title: str, body: str) -> str:
         """Creates a new issue and returns the URL"""
         url = f"{self.base_url}/issues"
@@ -31,6 +33,7 @@ class GitHubTool:
             logger.error(f"Failed to create issue: {response.text}")
             return f"Error: {response.status_code}"
 
+    @retry(max_attempts=3)
     def create_branch(self, branch_name: str, base_branch: str = "main") -> str:
         """Creates a new branch from a base branch"""
         # 1. Get SHA of base branch
@@ -53,6 +56,7 @@ class GitHubTool:
             logger.error(f"Failed to create branch: {response.text}")
             return f"Error: {response.status_code}"
 
+    @retry(max_attempts=3)
     def commit_file(self, path: str, content: str, message: str, branch: str) -> str:
         """Creates or updates a file in a specific branch"""
         url = f"{self.base_url}/contents/{path}"
@@ -77,6 +81,7 @@ class GitHubTool:
             logger.error(f"Failed to commit file: {response.text}")
             return f"Error: {response.status_code}"
 
+    @retry(max_attempts=3)
     def create_pull_request(self, title: str, body: str, head: str, base: str = "main") -> str:
         """Creates a pull request and returns the URL"""
         url = f"{self.base_url}/pulls"

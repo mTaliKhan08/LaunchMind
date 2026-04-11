@@ -13,6 +13,7 @@ from agents.product_agent import ProductAgent
 from agents.engineer_agent import EngineerAgent
 from agents.marketing_agent import MarketingAgent
 from agents.qa_agent import QAAgent
+from state_manager import StateManager
 from colorama import init, Fore, Style
 
 # Initialize colorama
@@ -51,6 +52,13 @@ def main():
 
     # Infrastructure
     bus = MessageBus()
+    state = StateManager()
+    
+    # Deriving session name from idea
+    startup_name = args.idea.split()[:3]
+    startup_name = "_".join(startup_name) if startup_name else "InvoTrack"
+    bus.set_session_name(startup_name)
+    state.set_session_name(bus.session_name)
     
     # LLM Clients (Mixed providers as requested)
     ceo_llm = LLMClient("gemini", "gemini-1.5-pro")
@@ -86,7 +94,7 @@ def main():
     
     # Start the CEO in the main process
     print(f"{Fore.YELLOW}👑 Starting CEO Agent...{Style.RESET_ALL}")
-    ceo = CEOAgent(ceo_llm, bus, slack)
+    ceo = CEOAgent(ceo_llm, bus, state, slack)
     
     # Record starting time
     start_time = time.time()

@@ -1,6 +1,6 @@
 import requests
-import logging
 from config import Config
+from utils import retry
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +14,7 @@ class EmailTool:
             "Content-Type": "application/json"
         }
 
+    @retry(max_attempts=3)
     def send_email(self, to_email: str, subject: str, content_html: str) -> bool:
         """Sends an HTML email via SendGrid API"""
         data = {

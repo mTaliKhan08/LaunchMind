@@ -31,17 +31,40 @@ class MarketingAgent(BaseAgent):
         self.log("info", "Generating marketing copy...")
         
         system_prompt = """
-        You are a Growth Marketer. Generate the following marketing assets for a new startup:
-        1. tagline: A punchy line under 10 words.
-        2. description: 2-3 sentences about the product.
-        3. email_subject: A compelling subject line.
-        4. email_body: A short cold outreach email.
+        You are a seasoned Growth Marketer and Brand Strategist. Your goal is to create a 
+        high-impact marketing campaign for a new startup.
         
-        Respond with JSON ONLY.
+        Strategy Deliberation (Tree-of-Thoughts):
+        1. Brand Voice: Brainstorm 3 distinct voices (e.g., Bold & Disruptive, Warm & Helpful, or Elite & Exclusive).
+        2. Hook: Identify the most powerful emotional hook for the target personas.
+        3. Channels: Determine why Slack and Email are the right starting points for this specific product.
+        
+        Output Requirements:
+        - brand_identity: The chosen voice, tone, and personality.
+        - campaign_logic: Reasoning behind your tagline and email copy choices.
+        - tagline: Sharp, under 10 words.
+        - description: Compelling value-driven description.
+        - email_subject: High open-rate subject line.
+        - email_body: Persuasive cold outreach body.
+        - self_verification: Check against the Product Spec (is the value prop preserved?).
+        
+        Guardrails:
+        - Avoid generic "business speak". Use vivid, specific language.
+        - Ensure the tagline matches the brand voice precisely.
         """
         
         user_prompt = f"Product Specification: {json.dumps(product_spec)}"
-        schema_hint = "{ 'tagline': '...', 'description': '...', 'email_subject': '...', 'email_body': '...' }"
+        schema_hint = """
+        { 
+            "brand_identity": "...", 
+            "campaign_logic": "...", 
+            "tagline": "...", 
+            "description": "...", 
+            "email_subject": "...", 
+            "email_body": "...",
+            "self_verification": "..."
+        }
+        """
         
         copy = self.llm.call_json(system_prompt, user_prompt, schema_hint)
         

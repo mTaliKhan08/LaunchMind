@@ -3,6 +3,7 @@ import logging
 from message_bus import MessageBus
 from llm_client import LLMClient
 from message_schema import AgentMessage, MessageType
+from utils import retry
 
 logger = logging.getLogger(__name__)
 

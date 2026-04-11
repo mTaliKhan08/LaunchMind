@@ -5,6 +5,7 @@ from config import Config
 import google.generativeai as genai
 from groq import Groq
 from openai import OpenAI
+from utils import retry
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ class LLMClient:
         else:
             raise ValueError(f"Unsupported LLM provider: {provider}")
 
+    @retry(max_attempts=3)
     def call(self, system_prompt: str, user_prompt: str, 
              max_tokens: int = 2000, temperature: float = 0.7) -> str:
         """General text generation call"""
@@ -67,6 +69,7 @@ class LLMClient:
             logger.error(f"LLM call failed ({self.provider}): {e}")
             return f"Error: {e}"
 
+    @retry(max_attempts=3)
     def call_json(self, system_prompt: str, user_prompt: str, schema_hint: str = None) -> dict:
         """Call LLM and parse response as JSON"""
         hint = f"\n\nPlease respond ONLY with a valid JSON following this structure: {schema_hint}" if schema_hint else ""
