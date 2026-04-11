@@ -83,3 +83,33 @@ class LLMClient:
             logger.error(f"Failed to parse JSON from LLM: {text_response}")
             # Fallback/retry logic could go here
             return {"error": "Invalid JSON response", "raw": text_response}
+
+    @retry(max_attempts=3)
+    def call_structured(self, system_prompt: str, user_prompt: str, 
+                       expected_fields: list, temperature: float = 0.7, max_tokens: int = 2000) -> dict:
+        """
+        Call LLM with structured output validation
+        
+        Args:
+            system_prompt: System prompt for context
+            user_prompt: User prompt with question
+            expected_fields: List of field names that MUST be in the response
+            temperature: Temperature parameter
+            max_tokens: Maximum tokens
+        
+        Returns:
+            Validated dictionary with expected fields
+        """
+        schema_hint = f"Must include fields: {', '.join(expected_fields)}"
+        result = self.call_json(system_prompt, user_prompt, schema_hint)
+        
+        # Validate that all expected fields are present
+        if "error" not in result:
+            missing_fields = [field for field in expected_fields if field not in result]
+            if missing_fields:
+                logger.warning(f"Missing fields in response: {missing_fields}. Attempting to extract...")
+                # Try to extract what we can
+                for field in missing_fields:
+                    result[field] = f"Not provided in response"
+        
+        return result

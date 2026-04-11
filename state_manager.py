@@ -50,6 +50,82 @@ class StateManager:
             logger.error(f"Failed to get metadata: {e}")
             return {}
 
+    def save_domain_analysis(self, domain_data: dict):
+        """Save domain analysis results"""
+        key = f"{self.session_prefix}domain:analysis"
+        try:
+            self.r.set(key, json.dumps(domain_data))
+            logger.info("Saved domain analysis")
+        except Exception as e:
+            logger.error(f"Failed to save domain analysis: {e}")
+
+    def get_domain_analysis(self):
+        """Get saved domain analysis"""
+        key = f"{self.session_prefix}domain:analysis"
+        try:
+            data = self.r.get(key)
+            return json.loads(data) if data else {}
+        except Exception as e:
+            logger.error(f"Failed to get domain analysis: {e}")
+            return {}
+
+    def save_domain_research(self, research_data: dict):
+        """Save domain research results"""
+        key = f"{self.session_prefix}domain:research"
+        try:
+            self.r.set(key, json.dumps(research_data))
+            logger.info("Saved domain research")
+        except Exception as e:
+            logger.error(f"Failed to save domain research: {e}")
+
+    def get_domain_research(self):
+        """Get saved domain research"""
+        key = f"{self.session_prefix}domain:research"
+        try:
+            data = self.r.get(key)
+            return json.loads(data) if data else {}
+        except Exception as e:
+            logger.error(f"Failed to get domain research: {e}")
+            return {}
+
+    def save_domain_insights(self, insights_data: dict):
+        """Save domain insights"""
+        key = f"{self.session_prefix}domain:insights"
+        try:
+            self.r.set(key, json.dumps(insights_data))
+            logger.info("Saved domain insights")
+        except Exception as e:
+            logger.error(f"Failed to save domain insights: {e}")
+
+    def get_domain_insights(self):
+        """Get saved domain insights"""
+        key = f"{self.session_prefix}domain:insights"
+        try:
+            data = self.r.get(key)
+            return json.loads(data) if data else {}
+        except Exception as e:
+            logger.error(f"Failed to get domain insights: {e}")
+            return {}
+
+    def save_domain_prompts(self, prompts_data: dict):
+        """Save domain-specific prompts for agents"""
+        key = f"{self.session_prefix}domain:prompts"
+        try:
+            self.r.set(key, json.dumps(prompts_data))
+            logger.info("Saved domain-specific prompts")
+        except Exception as e:
+            logger.error(f"Failed to save domain prompts: {e}")
+
+    def get_domain_prompts(self):
+        """Get saved domain-specific prompts"""
+        key = f"{self.session_prefix}domain:prompts"
+        try:
+            data = self.r.get(key)
+            return json.loads(data) if data else {}
+        except Exception as e:
+            logger.error(f"Failed to get domain prompts: {e}")
+            return {}
+
     def clear_session(self):
         """Clear all state for the current session (useful for restarts)"""
         keys = self.r.keys(f"{self.session_prefix}*")

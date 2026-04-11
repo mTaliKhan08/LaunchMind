@@ -28,6 +28,9 @@ class Config:
     SENDGRID_FROM_EMAIL = os.getenv("SENDGRID_FROM_EMAIL")
     SENDGRID_TO_EMAIL = os.getenv("SENDGRID_TO_EMAIL")
 
+    # Domain Research - Tavily
+    TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
+
     # System
     MAX_REVISIONS = int(os.getenv("MAX_REVISIONS", 3))
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
