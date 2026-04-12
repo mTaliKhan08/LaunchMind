@@ -61,12 +61,16 @@ class MessageBus:
     def publish_message(self, message: AgentMessage):
         """Publishes a message to a specific agent's stream or file inbox."""
         stream_key = f"stream:agent:{message.to_agent}"
+        
+        # Debug logging
+        logger.debug(f"[TRACE] Message Queue: {message.from_agent} -> {message.to_agent} | "
+                    f"Type: {message.message_type.name} | Payload keys: {list(message.payload.keys())}")
 
         if self.use_redis and self.r is not None:
             try:
                 self.r.xadd(stream_key, {"data": message.to_json()})
                 self._log_to_file(message)
-                logger.info(f"Published message {message.message_id} to stream {stream_key}")
+                logger.debug(f"[REDIS] Published message {message.message_id[:8]}... to {stream_key}")
                 return
             except Exception as e:
                 logger.warning(
@@ -79,7 +83,7 @@ class MessageBus:
 
         self._append_to_inbox(message)
         self._log_to_file(message)
-        logger.info(f"Published message {message.message_id} to inbox for {message.to_agent}")
+        logger.debug(f"[FILE] Published message {message.message_id[:8]}... to inbox for {message.to_agent}")
 
     def listen_for_agent(self, agent_name: str):
         """Listen to an agent's stream and yields incoming messages."""
@@ -113,7 +117,10 @@ class MessageBus:
                 for _stream, messages in streams:
                     for msg_id, data in messages:
                         last_id = msg_id
-                        yield AgentMessage.from_json(data["data"])
+                        msg = AgentMessage.from_json(data["data"])
+                        logger.debug(f"[TRACE] Agent {agent_name} received: {msg.from_agent} -> {agent_name} | "
+                                   f"Type: {msg.message_type.name} (msg_id: {msg.message_id[:8]}...)")
+                        yield msg
 
     def _listen_with_file_inbox(self, agent_name: str):
         inbox_file = os.path.join(self.inbox_dir, f"{agent_name}.jsonl")
@@ -147,7 +154,10 @@ class MessageBus:
                             if not line:
                                 continue
 
-                            yield AgentMessage.from_json(line)
+                            msg = AgentMessage.from_json(line)
+                            logger.debug(f"[TRACE] Agent {agent_name} received from file: {msg.from_agent} -> {agent_name} | "
+                                       f"Type: {msg.message_type.name} (msg_id: {msg.message_id[:8]}...)")
+                            yield msg
                 except Exception as e:
                     logger.error(f"Failed to read inbox for {agent_name}: {e}")
 

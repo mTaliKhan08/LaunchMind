@@ -76,7 +76,19 @@ class EngineerAgent(BaseAgent):
         # GitHub Workflow
         branch_name = f"launch-{message.message_id[:8]}"
 
+        self.log("info", f"Preparing GitHub workflow...")
         branch_result = self.github.create_branch(branch_name)
+
+        # If branch creation failed, try initializing the repo first
+        if isinstance(branch_result, str) and branch_result.startswith("Error"):
+            self.log("warning", f"Branch creation failed. Attempting to initialize repository...")
+            if self.github.initialize_repo():
+                self.log("info", "Repository initialized. Retrying branch creation...")
+                branch_result = self.github.create_branch(branch_name)
+            else:
+                logger.error(f"Could not initialize repository: {branch_result}")
+                self._send_local_artifact(message, html_content, branch_result)
+                return
 
         if isinstance(branch_result, str) and branch_result.startswith("Error"):
             logger.error(f"Branch creation failed: {branch_result}")
@@ -84,9 +96,6 @@ class EngineerAgent(BaseAgent):
             return
 
         self.log("info", f"Creating branch: {branch_name}")
-        
-
-
         
         self.log("info", "Committing landing page...")
 

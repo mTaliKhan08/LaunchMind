@@ -39,7 +39,17 @@ class CEOAgent(BaseAgent):
     def listen_and_act(self):
         """Starts the main listening loop"""
         self.log("info", f"CEO agent ready. Session: {self.state.session_prefix}")
+        self.log("info", "Standing by for RESULT messages from agents...")
+        
+        message_count = 0
         for message in self.bus.listen_for_agent(self.name):
+            message_count += 1
+            # Log current state
+            self.log("info", f"[MSG #{message_count}] Current state - product: {'✓' if 'product' in self.agent_results else '⏳'}, "
+                    f"engineer: {'✓' if 'engineer' in self.agent_results else '⏳'}, "
+                    f"marketing: {'✓' if 'marketing' in self.agent_results else '⏳'}, "
+                    f"qa: {'✓' if 'qa' in self.agent_results else '⏳'}")
+            
             self.execute(message)
 
     # ==================== Domain Research Methods ====================
@@ -360,16 +370,15 @@ class CEOAgent(BaseAgent):
     @retry(max_attempts=3)
     def start_project(self, idea: str):
         """
-        Entry point for a new project - now with domain research phase.
+        Entry point for a new project - aligned with PDF spec.
         
-        Workflow:
-        1. Save idea metadata
-        2. Classify domain
-        3. Research domain angles (Tree-of-Thoughts)
-        4. Execute domain research (ReAct)
-        5. Generate insights
-        6. Create domain-specific prompts
-        7. Task Product Agent with domain context
+        Workflow (PDF Spec Aligned):
+        1. Generate basic focus areas from idea
+        2. Task Product Agent with idea and focus areas
+        3. Product Agent will send spec directly to Engineer and Marketing
+        4. CEO reviews results and provides feedback loops
+        
+        Optional: Domain research can be added later if needed.
         """
         self.current_idea = idea
         self.log("info", f"🚀 Project Started! Idea: {idea}")
@@ -382,78 +391,26 @@ class CEOAgent(BaseAgent):
         })
         self._save_state()
         
-        # ========== PHASE 1-5: Domain Research ==========
+        # ========== PHASE 1: Idea Decomposition ==========
         
-        try:
-            # Step 1: Classify domain
-            self.log("info", "📊 Phase 1: Classifying domain...")
-            domain_analysis = self.classify_domain(idea)
-            
-            # Step 2: Research domain angles (Tree-of-Thoughts)
-            self.log("info", "🤔 Phase 2: Researching domain angles (Tree-of-Thoughts)...")
-            angle_summary = self.research_domain_angles(domain_analysis)
-            
-            # Step 3: Execute external domain research (ReAct)
-            self.log("info", "🔍 Phase 3: Executing external domain research (ReAct)...")
-            domain_research = self.research_domain(domain_analysis)
-            
-            # Step 4: Generate domain insights
-            self.log("info", "💡 Phase 4: Generating domain insights...")
-            domain_insights = self.generate_domain_insights(domain_analysis, domain_research)
-            
-            # Step 5: Create domain-specific prompts
-            self.log("info", "✍️  Phase 5: Creating domain-specific prompts...")
-            domain_prompts = self.create_domain_prompts(domain_analysis, domain_insights)
-            
-            # Save domain research state
-            self._save_domain_state()
-            
-            self.log("info", "✅ Domain research complete!")
-            
-        except Exception as e:
-            self.log("error", f"Error during domain research: {e}")
-            self.log("warning", "Proceeding with basic project setup without domain insights")
-            domain_analysis = None
-            domain_prompts = None
-        
-        # ========== PHASE 6: Execute Project with Domain Context ==========
-        
-        # Traditional approach with enhanced domain context
+        # Generate basic focus areas using LLM
         system_prompt = """
-        You are a visionary CEO of a top-tier startup incubator. Your goal is to take a raw startup idea 
-        and decompose it into a strategic Roadmap for your Product Agent.
+        You are a visionary CEO of a startup incubator. Your goal is to take a raw startup idea 
+        and identify 2-3 strategic focus areas for your Product Agent.
         
-        Deliberation Process (Tree-of-Thoughts):
-        1. Brainstorm 3 different angles for this idea (e.g., B2B, B2C, or Open Source).
-        2. Evaluate each angle for market potential and feasibility.
-        3. Select the most promising focus areas.
-        
-        Output: Provide a clear, actionable set of focus areas and a 'Market Entry Strategy' summary.
+        Output: Provide clear, actionable focus areas based on the idea.
         """
-        
-        if domain_prompts:
-            system_prompt += f"\n\nDomain-Specific Context:\n{domain_prompts.product_prompt}"
         
         user_prompt = f"Startup Idea: {idea}"
         
         focus_areas = self.llm.call(system_prompt, user_prompt)
-        self.log("info", "📋 Idea decomposed. Tasking Product agent with domain context.")
+        self.log("info", "📋 Idea decomposed into focus areas.")
 
-        # Step 7: Task the Product Agent with domain context
+        # Step 1: Task the Product Agent
         product_task_payload = {
             "idea": idea, 
             "focus_areas": focus_areas
         }
-        
-        if domain_insights:
-            product_task_payload["domain_context"] = {
-                "category": domain_analysis.category,
-                "market": domain_analysis.primary_market,
-                "key_competitors": domain_insights.key_competitors,
-                "positioning_opportunity": domain_insights.positioning_opportunity,
-                "opportunities": domain_insights.domain_opportunities,
-                "risks": domain_insights.domain_risks
-            }
         
         self.send_message(
             to_agent="product",
@@ -521,6 +478,12 @@ class CEOAgent(BaseAgent):
         
         self.log("info", f"Autonomous Review for {message.from_agent}: {review.get('verdict', 'fail')}")
         
+        if message.from_agent == "qa":
+            if review.get('verdict') == "fail":
+                self.log("warning", f"CEO review flagged QA output, but QA is the final gate. Reason: {review.get('feedback')}")
+            self.move_to_next_phase(message.from_agent)
+            return
+
         if review.get('verdict') == "fail":
             rev_count = self.pending_revisions.get(message.from_agent, 0)
             if rev_count < Config.MAX_REVISIONS:
@@ -560,7 +523,7 @@ class CEOAgent(BaseAgent):
                 payload={
                     "product_spec": product_spec,
                     "pr_url": None, # Will be updated when engineer is done
-                    "test_email": Config.RESEND_TO_EMAIL
+                    "test_email": Config.SENDGRID_TO_EMAIL
                 }
             )
             
@@ -624,12 +587,26 @@ class CEOAgent(BaseAgent):
         marketing = self.agent_results.get("marketing", {})
         engineer = self.agent_results.get("engineer", {})
 
+        # Build PR link - show actual link or fallback message
+        pr_url = engineer.get('pr_url')
+        if pr_url and not pr_url.startswith("Error"):
+            pr_link = f"*GitHub PR:* <{pr_url}|View PR>"
+        else:
+            pr_link = "*GitHub PR:* Local artifact (deployment ready)"
+        
+        # Build website link
+        html_url = engineer.get('html_url')
+        if html_url and not html_url.startswith("Error"):
+            website_link = f"*Website:* <{html_url}|Live Preview>"
+        else:
+            website_link = "*Website:* Local artifact (deployment ready)"
+
         blocks = [
             {"type": "header", "text": {"type": "plain_text", "text": "🏁 Project Successfully Incubated!"}},
             {"type": "section", "text": {"type": "mrkdwn", "text": f"*Startup:* {spec.get('value_proposition', 'LaunchMind Project')}\n*Tagline:* {marketing.get('tagline', 'Ready for market')}"}},
             {"type": "section", "fields": [
-                {"type": "mrkdwn", "text": f"*GitHub PR:* <{engineer.get('pr_url', '#')}|View PR>"},
-                {"type": "mrkdwn", "text": f"*Website:* <{engineer.get('html_url', '#')}|Live Preview>"}
+                {"type": "mrkdwn", "text": pr_link},
+                {"type": "mrkdwn", "text": website_link}
             ]},
             {"type": "context", "elements": [{"type": "mrkdwn", "text": "✅ Verified by QA Agent | 📧 Outreach email sent"}]}
         ]

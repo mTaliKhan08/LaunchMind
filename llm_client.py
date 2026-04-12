@@ -1,6 +1,7 @@
 import os
 import json
 import logging
+from typing import Optional
 from config import Config
 import google.generativeai as genai
 from groq import Groq
@@ -10,17 +11,17 @@ from utils import retry
 logger = logging.getLogger(__name__)
 
 class LLMClient:
-    def __init__(self, provider: str, model: str):
+    def __init__(self, provider: str, model: str, api_key: Optional[str] = None):
         self.provider = provider.lower()
         self.model = model
         
         if self.provider == "gemini":
-            genai.configure(api_key=Config.GEMINI_API_KEY)
+            genai.configure(api_key=api_key or Config.GEMINI_API_KEY)
             self.client = genai.GenerativeModel(model)
         elif self.provider == "groq":
-            self.client = Groq(api_key=Config.GROQ_API_KEY)
+            self.client = Groq(api_key=api_key or Config.GROQ_API_KEY)
         elif self.provider == "openai":
-            self.client = OpenAI(api_key=Config.OPENAI_API_KEY)
+            self.client = OpenAI(api_key=api_key or Config.OPENAI_API_KEY)
         else:
             raise ValueError(f"Unsupported LLM provider: {provider}")
 

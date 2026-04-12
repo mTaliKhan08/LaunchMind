@@ -74,7 +74,8 @@ class ProductAgent(BaseAgent):
             )
             return
 
-        # Send results
+        # Send results back to CEO for review and orchestration
+        # CEO will then task Engineer and Marketing with the product spec
         self.log("info", "Product spec generated. Sending result back to CEO.")
         self.send_message(
             to_agent="ceo",
@@ -83,7 +84,7 @@ class ProductAgent(BaseAgent):
             parent_id=message.message_id
         )
         
-        # Confirm completion
+        # Confirm task completion
         self.send_message(
             to_agent="ceo",
             message_type=MessageType.CONFIRMATION,
