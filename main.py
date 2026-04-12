@@ -2,6 +2,7 @@ import multiprocessing
 import time
 import logging
 import argparse
+from datetime import datetime
 from config import Config
 from message_bus import MessageBus
 from llm_client import LLMClient
@@ -80,16 +81,17 @@ def main():
     # Deriving session name from idea
     startup_name = args.idea.split()[:3]
     startup_name = "_".join(startup_name) if startup_name else "InvoTrack"
-    bus.set_session_name(startup_name)
+    session_name = f"{startup_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    bus.set_session_name(session_name)
     state.set_session_name(bus.session_name)
     
     # LLM Clients (Mixed providers as requested)
-    ceo_llm = LLMClient("groq", "llama-3.3-70b-versatile")
+    ceo_llm = LLMClient("groq", "llama-3.1-8b-instant")
 
-    product_llm = LLMClient("groq", "llama-3.1-8b")
-    engineer_llm = LLMClient("groq", "llama-3.1-8b")
-    marketing_llm = LLMClient("groq", "llama-3.1-8b")
-    qa_llm = LLMClient("groq", "llama-3.1-8b")
+    product_llm = LLMClient("groq", "llama-3.1-8b-instant")
+    engineer_llm = LLMClient("groq", "llama-3.1-8b-instant")
+    marketing_llm = LLMClient("groq", "llama-3.1-8b-instant")
+    qa_llm = LLMClient("groq", "llama-3.1-8b-instant")
 
     # Tools
     github = GitHubTool()
@@ -101,10 +103,10 @@ def main():
     
     # Agents with their tools
     agent_configs = [
-        (ProductAgent, "groq", "llama-3.1-8b", None),
-        (EngineerAgent, "groq", "llama-3.1-8b", "github"),
-        (MarketingAgent, "groq", "llama-3.1-8b", ("slack", "email")),
-        (QAAgent, "groq", "llama-3.1-8b", "github"),
+        (ProductAgent, "groq", "llama-3.1-8b-instant", None),
+        (EngineerAgent, "groq", "llama-3.1-8b-instant", "github"),
+        (MarketingAgent, "groq", "llama-3.1-8b-instant", ("slack", "email")),
+        (QAAgent, "groq", "llama-3.1-8b-instant", "github"),
     ]
 
     print(f"{Fore.GREEN}✅ Starting sub-agents...{Style.RESET_ALL}")

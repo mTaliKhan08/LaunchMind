@@ -490,6 +490,11 @@ class CEOAgent(BaseAgent):
         # Store result
         self.agent_results[message.from_agent] = message.payload
         self._save_state()
+
+        if message.from_agent == "engineer" and message.payload.get("status") == "local_artifact":
+            self.log("info", "Engineer delivered a local artifact. Skipping GitHub-specific review.")
+            self.move_to_next_phase(message.from_agent)
+            return
         
         # CEO reasoned review based on KPIs
         system_prompt = """

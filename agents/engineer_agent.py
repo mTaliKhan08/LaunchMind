@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from agents.base_agent import BaseAgent
 from message_schema import AgentMessage, MessageType
 from message_bus import MessageBus
@@ -74,14 +75,13 @@ class EngineerAgent(BaseAgent):
         
         # GitHub Workflow
         branch_name = f"launch-{message.message_id[:8]}"
-        
-        branch_name = f"launch-{task_id}"
 
         branch_result = self.github.create_branch(branch_name)
 
         if isinstance(branch_result, str) and branch_result.startswith("Error"):
             logger.error(f"Branch creation failed: {branch_result}")
-            return {"success": False, "error": branch_result}
+            self._send_local_artifact(message, html_content, branch_result)
+            return
 
         self.log("info", f"Creating branch: {branch_name}")
         
@@ -98,7 +98,8 @@ class EngineerAgent(BaseAgent):
         )
         if isinstance(file_url, str) and file_url.startswith("Error"):
             logger.error(f"Commit failed: {file_url}")
-            return {"success": False, "error": file_url}
+            self._send_local_artifact(message, html_content, file_url)
+            return
 
 
         self.log("info", "Opening Pull Request...")
@@ -109,7 +110,8 @@ class EngineerAgent(BaseAgent):
         )
         if isinstance(pr_url, str) and pr_url.startswith("Error"):
             logger.error(f"PR creation failed: {pr_url}")
-            return {"success": False, "error": pr_url}
+            self._send_local_artifact(message, html_content, pr_url)
+            return
 
         # Send results back
         self.log("info", f"Build complete. PR: {pr_url}")
@@ -120,6 +122,32 @@ class EngineerAgent(BaseAgent):
                 "html_url": file_url,
                 "pr_url": pr_url,
                 "branch": branch_name
+            },
+            parent_id=message.message_id
+        )
+
+    def _send_local_artifact(self, message: AgentMessage, html_content: str, reason: str):
+        """Persist a local HTML artifact when GitHub is unavailable."""
+        output_dir = os.path.join("logs", self.bus.session_name)
+        os.makedirs(output_dir, exist_ok=True)
+        html_path = os.path.join(output_dir, "index.html")
+
+        try:
+            with open(html_path, "w", encoding="utf-8") as f:
+                f.write(html_content)
+        except Exception as e:
+            logger.error(f"Failed to write local artifact: {e}")
+
+        self.log("warning", f"GitHub workflow unavailable; saved local artifact to {html_path}. Reason: {reason}")
+        self.send_message(
+            to_agent="ceo",
+            message_type=MessageType.RESULT,
+            payload={
+                "html_url": html_path,
+                "pr_url": None,
+                "branch": None,
+                "status": "local_artifact",
+                "fallback_reason": reason,
             },
             parent_id=message.message_id
         )

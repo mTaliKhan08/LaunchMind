@@ -26,7 +26,8 @@ class LLMClient:
 
     @retry(max_attempts=3)
     def call(self, system_prompt: str, user_prompt: str, 
-             max_tokens: int = 800, temperature: float = 0.7) -> str:
+             max_tokens: int = 800, temperature: float = 0.7,
+             response_format: dict = None) -> str:
         """General text generation call"""
         try:
             if self.provider == "gemini":
@@ -42,27 +43,35 @@ class LLMClient:
                 return response.text
             
             elif self.provider == "groq":
-                chat_completion = self.client.chat.completions.create(
-                    messages=[
+                request_kwargs = {
+                    "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
                     ],
-                    model=self.model,
-                    temperature=temperature,
-                    max_tokens=max_tokens
-                )
+                    "model": self.model,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                }
+                if response_format is not None:
+                    request_kwargs["response_format"] = response_format
+
+                chat_completion = self.client.chat.completions.create(**request_kwargs)
                 return chat_completion.choices[0].message.content
 
             elif self.provider == "openai":
-                response = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=[
+                request_kwargs = {
+                    "model": self.model,
+                    "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
                     ],
-                    max_tokens=max_tokens,
-                    temperature=temperature
-                )
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                }
+                if response_format is not None:
+                    request_kwargs["response_format"] = response_format
+
+                response = self.client.chat.completions.create(**request_kwargs)
                 return response.choices[0].message.content
 
         except Exception as e:
@@ -70,29 +79,53 @@ class LLMClient:
             return f"Error: {e}"
 
     @retry(max_attempts=3)
-    def call_json(self, system_prompt: str, user_prompt: str, schema_hint: str = None) -> dict:
+    def call_json(self, system_prompt: str, user_prompt: str, schema_hint: str = None,
+                  max_tokens: int = 2000, temperature: float = 0.2) -> dict:
         """Call LLM and parse response as JSON"""
         hint = f"\n\nPlease respond ONLY with a valid JSON following this structure: {schema_hint}" if schema_hint else ""
-        text_response = self.call(system_prompt, user_prompt + hint)
+        json_response_format = {"type": "json_object"} if self.provider in {"groq", "openai"} else None
+        response_formats = [json_response_format, None] if json_response_format else [None]
         
         import re
 
-        try:
-            cleaned = re.sub(r"```json|```", "", text_response, flags=re.DOTALL).strip()
+        last_response = ""
 
-            match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        for response_format in response_formats:
+            text_response = self.call(
+                system_prompt,
+                user_prompt + hint,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                response_format=response_format,
+            )
+            last_response = text_response
 
-            if not match:
-                logger.error(f"Failed to extract JSON: {text_response}")
+            try:
+                cleaned = re.sub(r"```json|```", "", text_response, flags=re.DOTALL).strip()
+
+                match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+
+                if not match:
+                    if response_format is not None:
+                        logger.warning("JSON mode response could not be parsed; retrying without response_format.")
+                        continue
+
+                    logger.error(f"Failed to extract JSON: {text_response}")
+                    return {"error": "Invalid JSON response", "raw": text_response}
+
+                cleaned = match.group(0)
+
+                return json.loads(cleaned)
+
+            except Exception as e:
+                if response_format is not None:
+                    logger.warning(f"JSON mode decode failed: {e}. Retrying without response_format.")
+                    continue
+
+                logger.error(f"JSON decode failed: {e}")
                 return {"error": "Invalid JSON response", "raw": text_response}
 
-            cleaned = match.group(0)
-
-            return json.loads(cleaned)
-
-        except Exception as e:
-            logger.error(f"JSON decode failed: {e}")
-            return {"error": "Invalid JSON response", "raw": text_response}
+        return {"error": "Invalid JSON response", "raw": last_response}
 
 
     @retry(max_attempts=3)
@@ -112,7 +145,13 @@ class LLMClient:
             Validated dictionary with expected fields
         """
         schema_hint = f"Must include fields: {', '.join(expected_fields)}"
-        result = self.call_json(system_prompt, user_prompt, schema_hint)
+        result = self.call_json(
+            system_prompt,
+            user_prompt,
+            schema_hint,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
         
         # Validate that all expected fields are present
         if "error" not in result:

@@ -39,7 +39,7 @@ class Config:
     def validate(cls):
         """Simple validation to check for missing critical keys"""
         critical_keys = [
-            "GEMINI_API_KEY", "GITHUB_TOKEN", "SLACK_BOT_TOKEN", "RESEND_API_KEY"
+            "GEMINI_API_KEY", "GITHUB_TOKEN", "SLACK_BOT_TOKEN"
         ]
         missing = [key for key in critical_keys if not getattr(cls, key)]
         if missing:
