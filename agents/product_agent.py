@@ -94,6 +94,6 @@ if __name__ == "__main__":
     from config import Config
     # Simple standalone run for testing
     bus = MessageBus()
-    llm = LLMClient("gemini", "gemini-1.5-flash") # Default to Gemini Flash for speed
+    llm = LLMClient("gemini", "gemini-3-flash-preview") # Default to Gemini Flash for speed
     agent = ProductAgent(llm, bus)
     agent.listen_and_act()

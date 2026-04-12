@@ -54,7 +54,7 @@ def test_domain_research():
     state_manager.set_session_name("test_domain_research")
     
     # Use Gemini as LLM provider
-    llm_client = LLMClient("gemini", "gemini-1.5-pro")
+    llm_client = LLMClient("gemini", "gemini-3-flash-preview")
     
     slack_tool = SlackTool() if Config.SLACK_BOT_TOKEN else None
     if not slack_tool:
@@ -205,7 +205,7 @@ def test_start_project_with_domain():
     state_manager = StateManager()
     state_manager.set_session_name("test_full_project")
     
-    llm_client = LLMClient("gemini", "gemini-1.5-pro")
+    llm_client = LLMClient("gemini", "gemini-3-flash-preview")
     slack_tool = SlackTool() if Config.SLACK_BOT_TOKEN else None
     
     # Create CEO agent

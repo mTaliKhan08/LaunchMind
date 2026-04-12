@@ -18,9 +18,10 @@ class SlackTool:
     @retry(max_attempts=3)
     def post_message(self, text: str, blocks: list = None) -> bool:
         """Posts a message (plain text or Block Kit) to the Slack channel"""
-        data = {"channel": self.channel, "text": text}
-        if blocks:
-            data["blocks"] = blocks
+        data = {
+            "channel": self.channel,
+            "text": text
+        }
             
         response = requests.post(self.url, headers=self.headers, json=data)
         res_json = response.json()
@@ -33,25 +34,13 @@ class SlackTool:
             return False
 
     def post_launch_announcement(self, tagline: str, description: str, pr_url: str):
-        """Pre-formatted Block Kit announcement for the Marketing agent"""
-        blocks = [
-            {
-                "type": "header",
-                "text": {"type": "plain_text", "text": "🚀 New Project Launched!"}
-            },
-            {
-                "type": "section",
-                "text": {"type": "mrkdwn", "text": f"*{tagline}*\n{description}"}
-            },
-            {
-                "type": "actions",
-                "elements": [
-                    {
-                        "type": "button",
-                        "text": {"type": "plain_text", "text": "View Pull Request"},
-                        "url": pr_url
-                    }
-                ]
-            }
-        ]
-        return self.post_message(text=f"New Launch: {tagline}", blocks=blocks)
+        message = f"""
+    🚀 New Project Launched!
+
+    {tagline}
+
+    {description}
+
+    Pull Request: {pr_url if pr_url else "Not available"}
+    """
+        return self.post_message(text=message)

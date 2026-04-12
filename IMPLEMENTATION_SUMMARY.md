@@ -230,7 +230,7 @@ from state_manager import StateManager
 from agents.ceo_agent import CEOAgent
 
 # Initialize
-llm = LLMClient("gemini", "gemini-1.5-pro")
+llm = LLMClient("gemini", "gemini-3-flash-preview")
 message_bus = MessageBus()
 state_manager = StateManager()
 

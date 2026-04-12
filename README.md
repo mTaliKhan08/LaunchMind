@@ -20,7 +20,7 @@ graph TD
     QA -->|Result| CEO
     CEO -->|Final Summary| Slack((Slack))
     Engineer -->|PR/Code| GitHub((GitHub))
-    Marketing -->|Email| SendGrid((SendGrid))
+    Marketing -->|Email| RESEND((RESEND))
     Marketing -->|Announcement| Slack
 ```
 
@@ -28,7 +28,7 @@ graph TD
 1. **CEO (Orchestrator):** The brain. Decomposes ideas into tasks and reviews all outputs.
 2. **Product Agent:** Generates the product spec (value prop, personas, features, user stories).
 3. **Engineer Agent:** Builds a polished, modern index.html and manages the GitHub PR.
-4. **Marketing Agent:** Handles Slack launches and SendGrid email outreach.
+4. **Marketing Agent:** Handles Slack launches and RESEND email outreach.
 5. **QA Agent:** Reviews code and marketing copy, providing inline GitHub comments.
 
 ## 🌐 Platform Interactions
@@ -38,7 +38,7 @@ graph TD
 | **GitHub** | QA | Reviews PR and posts inline audit comments. |
 | **Slack** | Marketing | Posts launch announcement with PR link (Block Kit). |
 | **Slack** | CEO | Posts final project completion summary. |
-| **SendGrid** | Marketing | Sends cold outreach email to potential users. |
+| **RESEND** | Marketing | Sends cold outreach email to potential users. |
 
 ## 🛠️ Setup Instructions
 
@@ -47,7 +47,7 @@ graph TD
 - Redis (Running on `localhost:6379`)
 - GitHub Personal Access Token (with `repo` permissions)
 - Slack Bot Token (with `chat:write`, `channels:read` permissions)
-- SendGrid API Key (verified sender required)
+- RESEND API Key (verified sender required)
 
 ### 2. Installation
 ```bash
@@ -65,7 +65,7 @@ GITHUB_TOKEN=...
 GITHUB_OWNER=...
 GITHUB_REPO=...
 SLACK_BOT_TOKEN=...
-SENDGRID_API_KEY=...
+RESEND_API_KEY=...
 ```
 
 ### 4. Running the System

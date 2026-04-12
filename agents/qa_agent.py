@@ -95,7 +95,7 @@ class QAAgent(BaseAgent):
 if __name__ == "__main__":
     from config import Config
     bus = MessageBus()
-    llm = LLMClient("gemini", "gemini-1.5-pro")
+    llm = LLMClient("gemini", "gemini-3-flash-preview")
     github = GitHubTool()
     agent = QAAgent(llm, bus, github)
     agent.listen_and_act()

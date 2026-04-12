@@ -23,10 +23,10 @@ class Config:
     SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN")
     SLACK_CHANNEL = os.getenv("SLACK_CHANNEL", "#launches")
 
-    # SendGrid
-    SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-    SENDGRID_FROM_EMAIL = os.getenv("SENDGRID_FROM_EMAIL")
-    SENDGRID_TO_EMAIL = os.getenv("SENDGRID_TO_EMAIL")
+    # RESEND
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+    RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL")
+    RESEND_TO_EMAIL = os.getenv("RESEND_TO_EMAIL")
 
     # Domain Research - Tavily
     TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
@@ -39,7 +39,7 @@ class Config:
     def validate(cls):
         """Simple validation to check for missing critical keys"""
         critical_keys = [
-            "GEMINI_API_KEY", "GITHUB_TOKEN", "SLACK_BOT_TOKEN", "SENDGRID_API_KEY"
+            "GEMINI_API_KEY", "GITHUB_TOKEN", "SLACK_BOT_TOKEN", "RESEND_API_KEY"
         ]
         missing = [key for key in critical_keys if not getattr(cls, key)]
         if missing:

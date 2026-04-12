@@ -555,7 +555,7 @@ class CEOAgent(BaseAgent):
                 payload={
                     "product_spec": product_spec,
                     "pr_url": None, # Will be updated when engineer is done
-                    "test_email": Config.SENDGRID_TO_EMAIL
+                    "test_email": Config.RESEND_TO_EMAIL
                 }
             )
             
@@ -635,7 +635,7 @@ class CEOAgent(BaseAgent):
 
 if __name__ == "__main__":
     bus = MessageBus()
-    llm = LLMClient("gemini", "gemini-1.5-pro")
+    llm = LLMClient("gemini", "gemini-3-flash-preview")
     slack = SlackTool()
     agent = CEOAgent(llm, bus, slack)
     agent.start_project("A tool that helps freelancers track unpaid invoices and auto-send reminders")

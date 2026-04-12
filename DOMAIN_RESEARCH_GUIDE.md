@@ -166,7 +166,7 @@ Add to `.env` file:
 
 ```bash
 # Tavily API for domain research (get key from https://tavily.com)
-TAVILY_API_KEY=your_tavily_api_key_here
+TAVILY_API_KEY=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
 
 # Existing variables (unchanged)
 GEMINI_API_KEY=...
@@ -213,7 +213,7 @@ from agents.ceo_agent import CEOAgent
 from tools.slack_tool import SlackTool
 
 # Initialize
-llm = LLMClient("gemini", "gemini-1.5-pro")
+llm = LLMClient("gemini", "gemini-3-flash-preview")
 message_bus = MessageBus()
 state_manager = StateManager()
 slack_tool = SlackTool()

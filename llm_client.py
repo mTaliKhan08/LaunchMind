@@ -26,7 +26,7 @@ class LLMClient:
 
     @retry(max_attempts=3)
     def call(self, system_prompt: str, user_prompt: str, 
-             max_tokens: int = 2000, temperature: float = 0.7) -> str:
+             max_tokens: int = 800, temperature: float = 0.7) -> str:
         """General text generation call"""
         try:
             if self.provider == "gemini":
@@ -75,18 +75,29 @@ class LLMClient:
         hint = f"\n\nPlease respond ONLY with a valid JSON following this structure: {schema_hint}" if schema_hint else ""
         text_response = self.call(system_prompt, user_prompt + hint)
         
+        import re
+
         try:
-            # Clean possible markdown formatting
-            cleaned = text_response.strip().replace("```json", "").replace("```", "").strip()
+            cleaned = re.sub(r"```json|```", "", text_response, flags=re.DOTALL).strip()
+
+            match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+
+            if not match:
+                logger.error(f"Failed to extract JSON: {text_response}")
+                return {"error": "Invalid JSON response", "raw": text_response}
+
+            cleaned = match.group(0)
+
             return json.loads(cleaned)
-        except json.JSONDecodeError:
-            logger.error(f"Failed to parse JSON from LLM: {text_response}")
-            # Fallback/retry logic could go here
+
+        except Exception as e:
+            logger.error(f"JSON decode failed: {e}")
             return {"error": "Invalid JSON response", "raw": text_response}
+
 
     @retry(max_attempts=3)
     def call_structured(self, system_prompt: str, user_prompt: str, 
-                       expected_fields: list, temperature: float = 0.7, max_tokens: int = 2000) -> dict:
+                       expected_fields: list, temperature: float = 0.7, max_tokens: int = 800) -> dict:
         """
         Call LLM with structured output validation
         

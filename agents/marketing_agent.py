@@ -97,7 +97,7 @@ class MarketingAgent(BaseAgent):
 if __name__ == "__main__":
     from config import Config
     bus = MessageBus()
-    llm = LLMClient("gemini", "gemini-1.5-flash")
+    llm = LLMClient("gemini", "gemini-3-flash-preview")
     slack = SlackTool()
     email = EmailTool()
     agent = MarketingAgent(llm, bus, slack, email)

@@ -1,0 +1,14 @@
+[
+    {
+        "message_id": "add5ab4d-4172-4277-9408-6f819380e46d",
+        "from_agent": "product",
+        "to_agent": "ceo",
+        "message_type": "error",
+        "payload": {
+            "error": "JSON_PARSE_FAILURE",
+            "raw_response": "Error: Error code: 429 - {'error': {'message': 'Rate limit reached for model `llama-3.3-70b-versatile` in organization `org_01knywgxene50vd3wfb77pt5wt` service tier `on_demand` on tokens per day (TPD): Limit 100000, Used 98951, Requested 1697. Please try again in 9m19.872s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+        },
+        "timestamp": "2026-04-12T09:43:42.575437",
+        "parent_message_id": null
+    }
+]

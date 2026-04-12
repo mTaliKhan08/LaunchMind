@@ -53,6 +53,19 @@ class EngineerAgent(BaseAgent):
         
         # Call LLM for JSON response
         result = self.llm.call_json(system_prompt, user_prompt, schema_hint)
+        if "error" in result:
+            logger.error("Engineer failed, sending fallback result to CEO")
+
+            self.send_message(
+                to_agent="ceo",
+                message_type=MessageType.RESULT,
+                payload={
+                    "pr_url": "Error",
+                    "html_url": "Error",
+                    "status": "failed"
+                }
+            )
+            return
         html_content = result.get("html_content", "<!-- Error generating content -->")
         
         if "error" in result:
@@ -62,24 +75,42 @@ class EngineerAgent(BaseAgent):
         # GitHub Workflow
         branch_name = f"launch-{message.message_id[:8]}"
         
+        branch_name = f"launch-{task_id}"
+
+        branch_result = self.github.create_branch(branch_name)
+
+        if isinstance(branch_result, str) and branch_result.startswith("Error"):
+            logger.error(f"Branch creation failed: {branch_result}")
+            return {"success": False, "error": branch_result}
+
         self.log("info", f"Creating branch: {branch_name}")
-        self.github.create_branch(branch_name)
+        
+
+
         
         self.log("info", "Committing landing page...")
+
         file_url = self.github.commit_file(
             path="index.html",
             content=html_content,
             message="Initial landing page launch",
             branch=branch_name
         )
-        
+        if isinstance(file_url, str) and file_url.startswith("Error"):
+            logger.error(f"Commit failed: {file_url}")
+            return {"success": False, "error": file_url}
+
+
         self.log("info", "Opening Pull Request...")
         pr_url = self.github.create_pull_request(
             title=f"Launch: {product_spec.get('value_proposition', 'New Startup')}",
             body="Generated landing page based on the approved product specification.",
             head=branch_name
         )
-        
+        if isinstance(pr_url, str) and pr_url.startswith("Error"):
+            logger.error(f"PR creation failed: {pr_url}")
+            return {"success": False, "error": pr_url}
+
         # Send results back
         self.log("info", f"Build complete. PR: {pr_url}")
         self.send_message(

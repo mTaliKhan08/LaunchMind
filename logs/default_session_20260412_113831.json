@@ -1,0 +1,22 @@
+[
+    {
+        "message_id": "1af5f8c2-2d12-42ff-bd7d-1fb69a10f580",
+        "from_agent": "ceo",
+        "to_agent": "product",
+        "message_type": "task",
+        "payload": {
+            "idea": "Marketplace for connecting freelance designers with small businesses",
+            "focus_areas": "Error: 400 * GenerateContentRequest.model: unexpected model name format\n",
+            "domain_context": {
+                "category": "Other",
+                "market": "Marketplace for connecting freelance designers with small businesses",
+                "key_competitors": [],
+                "positioning_opportunity": "",
+                "opportunities": [],
+                "risks": []
+            }
+        },
+        "timestamp": "2026-04-12T06:38:31.966946",
+        "parent_message_id": null
+    }
+]

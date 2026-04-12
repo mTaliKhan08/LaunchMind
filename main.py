@@ -23,16 +23,39 @@ init(autoreset=True)
 logging.basicConfig(level=Config.LOG_LEVEL, format='%(asctime)s [%(name)s] %(levelname)s: %(message)s')
 logger = logging.getLogger("main")
 
-def run_agent(agent_class, llm_client, message_bus, extra_tool=None):
+def run_agent(agent_class, provider, model, session_name, extra_tool=None):
     """Function to run an agent in a separate process"""
-    if extra_tool:
-        if isinstance(extra_tool, tuple):
-            agent = agent_class(llm_client, message_bus, *extra_tool)
-        else:
-            agent = agent_class(llm_client, message_bus, extra_tool)
-    else:
+    from message_bus import MessageBus
+    from state_manager import StateManager
+    from llm_client import LLMClient
+    from tools.github_tool import GitHubTool
+    from tools.slack_tool import SlackTool
+    from tools.email_tool import EmailTool
+
+    # Recreate non-picklable objects inside the child process
+    message_bus = MessageBus()
+    message_bus.set_session_name(session_name)
+
+    state = StateManager()
+    state.set_session_name(session_name)
+
+    llm_client = LLMClient(provider, model)
+
+    if extra_tool == "github":
+        tool = GitHubTool()
+        agent = agent_class(llm_client, message_bus, tool)
+
+    elif extra_tool == ("slack", "email"):
+        slack = SlackTool()
+        email = EmailTool()
+        agent = agent_class(llm_client, message_bus, slack, email)
+
+    elif extra_tool is None:
         agent = agent_class(llm_client, message_bus)
-    
+
+    else:
+        raise ValueError(f"Unknown tool spec: {extra_tool}")
+
     try:
         agent.listen_and_act()
     except KeyboardInterrupt:
@@ -61,11 +84,12 @@ def main():
     state.set_session_name(bus.session_name)
     
     # LLM Clients (Mixed providers as requested)
-    ceo_llm = LLMClient("gemini", "gemini-1.5-pro")
-    product_llm = LLMClient("gemini", "gemini-1.5-flash")
-    engineer_llm = LLMClient("groq", "llama-3.3-70b-versatile")
-    marketing_llm = LLMClient("gemini", "gemini-1.5-flash")
-    qa_llm = LLMClient("gemini", "gemini-1.5-pro")
+    ceo_llm = LLMClient("groq", "llama-3.3-70b-versatile")
+
+    product_llm = LLMClient("groq", "llama-3.1-8b")
+    engineer_llm = LLMClient("groq", "llama-3.1-8b")
+    marketing_llm = LLMClient("groq", "llama-3.1-8b")
+    qa_llm = LLMClient("groq", "llama-3.1-8b")
 
     # Tools
     github = GitHubTool()
@@ -77,15 +101,18 @@ def main():
     
     # Agents with their tools
     agent_configs = [
-        (ProductAgent, product_llm, None),
-        (EngineerAgent, engineer_llm, github),
-        (MarketingAgent, marketing_llm, (slack, email)),
-        (QAAgent, qa_llm, github),
+        (ProductAgent, "groq", "llama-3.1-8b", None),
+        (EngineerAgent, "groq", "llama-3.1-8b", "github"),
+        (MarketingAgent, "groq", "llama-3.1-8b", ("slack", "email")),
+        (QAAgent, "groq", "llama-3.1-8b", "github"),
     ]
 
     print(f"{Fore.GREEN}✅ Starting sub-agents...{Style.RESET_ALL}")
-    for agent_class, llm, tools in agent_configs:
-        p = multiprocessing.Process(target=run_agent, args=(agent_class, llm, bus, tools))
+    for agent_class, provider, model, tools in agent_configs:
+        p = multiprocessing.Process(
+            target=run_agent,
+            args=(agent_class, provider, model, bus.session_name, tools)
+        )
         p.daemon = True
         p.start()
         processes.append(p)
