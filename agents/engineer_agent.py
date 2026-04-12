@@ -155,7 +155,7 @@ class EngineerAgent(BaseAgent):
 if __name__ == "__main__":
     from config import Config
     bus = MessageBus()
-    llm = LLMClient("groq", "llama-3.3-70b-versatile") # Fast for code
+    llm = LLMClient("groq", "llama-3.1-8b-instant") # Fast for code
     github = GitHubTool()
     agent = EngineerAgent(llm, bus, github)
     agent.listen_and_act()
